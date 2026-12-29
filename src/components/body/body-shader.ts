@@ -21,6 +21,7 @@ uniform float bio;
 uniform float rest;
 uniform float girth;     // 0 as drawn, 1 much heavier, below 0 slimmer
 uniform float tall;      // 1 as drawn, less is shorter; the feet stay put
+uniform float2 ghost;    // girth of a second outline, the body being aimed for, and its strength
 uniform float2 scan;     // screen height of the light passing over the body, and its strength
 
 float hash(float2 p) {
@@ -59,7 +60,7 @@ float halfWidth(float y) {
 
 // Finds which part of the artwork lands on p once the body is reshaped. The trunk widens and
 // carries the arms outward with it, so they never merge.
-float2 unshape(float2 p) {
+float2 unshape(float2 p, float girth) {
   p = float2(542.0, 1332.0) + (p - float2(542.0, 1332.0)) / tall;
   float side = sign(p.x - 542.0);
   float away = abs(p.x - 542.0);
@@ -74,7 +75,7 @@ float2 unshape(float2 p) {
 }
 
 half4 main(float2 screen) {
-  float2 p = unshape((screen - origin) / scale);
+  float2 p = unshape((screen - origin) / scale, girth);
   half3 base = art.eval(p).rgb;
   half3 region = regions.eval(p).rgb;
   float body = region.r;
@@ -145,6 +146,11 @@ half4 main(float2 screen) {
   // Gold needs lifting out of the lavender beneath it, or it turns brown.
   color = mix(color, nutriTint, nutriLit * nutriLit / total * 0.6 * (1.0 - 0.7 * thread));
   color = mix(color, half3(1.0), (muscLit + nutriLit + hydraLit) / max(total, 1.0) * thread * 0.35);
+
+  if (ghost.y > 0.001) {
+    float edge = regions.eval(unshape((screen - origin) / scale, ghost.x)).r;
+    color = mix(color, half3(0.51, 0.35, 0.93), pow(4.0 * edge * (1.0 - edge), 2.0) * 0.8 * ghost.y);
+  }
 
   // Arriving: threads weave in from the top first, and the body fills in behind them.
   float ragged = 170.0 * noise(float2(p.x * 0.035, 3.0)) + 60.0 * noise(p * 0.03);

@@ -1,3 +1,5 @@
+import type { Activity, Pace } from './plan';
+
 export const GOALS = [
   { id: 'muscle', label: 'Build muscle' },
   { id: 'fat', label: 'Lose fat' },
@@ -29,6 +31,10 @@ export type Profile = {
   weightKg?: number;
   /** When the weight was entered, so it can be the first point on the BIO chart. */
   weightAt?: string;
+  targetKg?: number;
+  pace?: Pace;
+  activity?: Activity;
+  trainingDays?: number;
 };
 
 export const CM_PER_INCH = 2.54;
@@ -85,14 +91,4 @@ export function daysInMonth(year: number, month: number) {
 export function defaultUnits(): Units {
   const region = Intl.DateTimeFormat().resolvedOptions().locale.split('-').pop();
   return region === 'US' || region === 'LR' ? 'imperial' : 'metric';
-}
-
-export function isComplete(profile: Profile | null) {
-  return !!(
-    profile?.goal &&
-    profile.birthYear &&
-    profile.sex &&
-    profile.heightCm &&
-    profile.weightKg
-  );
 }

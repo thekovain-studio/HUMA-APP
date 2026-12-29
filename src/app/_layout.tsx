@@ -9,7 +9,7 @@ import { BodyScreen } from '@/components/body/body-screen';
 import { markBodySeen, shouldShowBody } from '@/components/body/body-seen';
 import { OpeningScreen } from '@/components/opening/opening-screen';
 import { markOpeningSeen, shouldShowOpening } from '@/components/opening/opening-seen';
-import { isComplete } from '@/components/questions/profile';
+import { isComplete } from '@/components/questions/plan';
 import { loadProfile } from '@/components/questions/profile-store';
 import { QuestionsScreen } from '@/components/questions/questions-screen';
 

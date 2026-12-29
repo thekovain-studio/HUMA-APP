@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
   useAnimatedReaction,
+  useReducedMotion,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
@@ -16,6 +17,7 @@ type Props = { bmi: number; adult: boolean; land: SharedValue<number>; landed: b
 /** The words of the result. The scale, the dot and the thread are drawn by the scene. */
 export function BmiResult({ bmi, adult, land, landed }: Props) {
   const { width, height } = useSafeAreaFrame();
+  const still = useReducedMotion();
   const [tenths, setTenths] = useState(0);
   const result = bmiResult(bmi);
 
@@ -34,7 +36,7 @@ export function BmiResult({ bmi, adult, land, landed }: Props) {
     <>
       {landed && adult && (
         <Animated.View
-          entering={FadeIn.duration(500)}
+          entering={still ? undefined : FadeIn.duration(500)}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
           accessibilityElementsHidden
@@ -58,7 +60,7 @@ export function BmiResult({ bmi, adult, land, landed }: Props) {
           {(tenths / 10).toFixed(1)}
         </Text>
         {landed && (
-          <Animated.View entering={FadeIn.duration(500)} style={styles.words}>
+          <Animated.View entering={still ? undefined : FadeIn.duration(500)} style={styles.words}>
             {adult && (
               <>
                 <Text maxFontSizeMultiplier={MAX_TEXT} style={styles.label}>

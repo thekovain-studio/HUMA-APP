@@ -79,6 +79,7 @@ export function BodyScene({ time, weave, position, onReady }: BodySceneProps) {
       rest: sectionLight(4, at),
       girth: 0,
       tall: 1,
+      ghost: vec(0, 0),
       scan: vec(0, 0),
     };
   });

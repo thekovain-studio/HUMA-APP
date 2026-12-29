@@ -13,6 +13,11 @@ export type QuestionsSceneProps = {
   /** The figure's shape; see `bodyShape`. */
   girth: SharedValue<number>;
   tall: SharedValue<number>;
+  /** Girth of the body being aimed for, drawn as an outline, and how strongly it shows. */
+  ghostGirth: SharedValue<number>;
+  ghost: SharedValue<number>;
+  /** One beat through the muscles, 0 to 1. */
+  beat: SharedValue<number>;
   /** The ring of light scanning the body, then opening into the BMI scale, 0 to 1. */
   measure: SharedValue<number>;
   /** The dot travelling along the scale, 0 to 1. */

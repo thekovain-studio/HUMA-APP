@@ -22,8 +22,9 @@ type Props = {
 
 /** Thin text under an arrow drifting upward. Tapping it works as well as swiping. */
 export function SwipePrompt({ label, onPress, next = false }: Props) {
+  const still = useReducedMotion();
   return (
-    <Animated.View entering={FadeIn.duration(600)}>
+    <Animated.View entering={still ? undefined : FadeIn.duration(600)}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

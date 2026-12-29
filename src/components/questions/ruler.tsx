@@ -26,6 +26,10 @@ type Props = {
   major: number;
   mark: number;
   markLabel: (mark: number) => string;
+  /** The marks that can be chosen, when that is less than the whole ruler. */
+  limits?: readonly [number, number];
+  /** Marks to light softly, such as a healthy range. */
+  band?: readonly [number, number];
   /** Also called for a touch that doesn't move the ruler, which accepts the value showing. */
   onChange: (mark: number) => void;
 };
@@ -41,15 +45,24 @@ export function Ruler({
   major,
   mark,
   markLabel,
+  limits,
+  band,
   onChange,
 }: Props) {
   const listRef = useRef<FlatList<Block>>(null);
+  const [low, high] = limits ?? [min, max];
   const lastRef = useRef(mark);
   const [first] = useState(mark);
   const [blocks] = useState<Block[]>(() =>
     Array.from({ length: (max - min) / major + 1 }, (_, i) => {
       const value = vertical ? max - i * major : min + i * major;
-      return { value, text: markLabel(value), marks: i === (max - min) / major ? 1 : major };
+      const lit = band && [Math.max(band[0], value), Math.min(band[1], value + major)];
+      return {
+        value,
+        text: markLabel(value),
+        marks: i === (max - min) / major ? 1 : major,
+        band: lit && lit[1] > lit[0] ? { from: lit[0] - value, to: lit[1] - value } : undefined,
+      };
     })
   );
 
@@ -62,7 +75,7 @@ export function Ruler({
     const offsetOf = (value: number) => (vertical ? max - value : value - min) * GAP;
     const markAt = (offset: number) => {
       const moved = Math.round(offset / GAP);
-      return Math.min(Math.max(vertical ? max - moved : min + moved, min), max);
+      return Math.min(Math.max(vertical ? max - moved : min + moved, low), high);
     };
     return { offsetOf, markAt };
   });
@@ -75,7 +88,7 @@ export function Ruler({
   };
 
   const step = (by: number) => {
-    const next = Math.min(Math.max(lastRef.current + by, min), max);
+    const next = Math.min(Math.max(lastRef.current + by, low), high);
     listRef.current?.scrollToOffset({ offset: moves.offsetOf(next), animated: false });
     select(next);
   };
@@ -114,7 +127,8 @@ export function Ruler({
   );
 }
 
-type Block = { value: number; text: string; marks: number };
+/** `band` is the lit part, in marks from the start of the block. Horizontal rulers only. */
+type Block = { value: number; text: string; marks: number; band?: { from: number; to: number } };
 
 type MarksProps = {
   listRef: RefObject<FlatList<Block> | null>;
@@ -210,6 +224,14 @@ const MarkBlock = memo(function MarkBlock({
 }) {
   return (
     <View style={vertical ? { height: size, width: 66 } : { width: size, height: 62 }}>
+      {block.band && (
+        <View
+          style={[
+            styles.band,
+            { left: block.band.from * GAP, width: (block.band.to - block.band.from) * GAP },
+          ]}
+        />
+      )}
       {Array.from({ length: block.marks }, (_, i) => (
         <View
           key={i}
@@ -234,6 +256,7 @@ const MarkBlock = memo(function MarkBlock({
 const styles = StyleSheet.create({
   tick: { position: 'absolute', backgroundColor: INK, opacity: 0.25 },
   major: { opacity: 0.6 },
+  band: { position: 'absolute', top: 0, height: 26, backgroundColor: VIOLET, opacity: 0.16 },
   number: { position: 'absolute', color: INK, opacity: 0.65, fontFamily: LIGHT, fontSize: 13 },
   numberBeside: { right: 34, top: -8 },
   numberBelow: { top: 38, left: -30, width: 60, textAlign: 'center' },
