@@ -206,7 +206,7 @@ export function BodyScreen({ active, onReady, onDone }: Props) {
         accessible
         accessibilityRole="button"
         accessibilityLabel={spoken}
-        accessibilityHint={section ? 'Shows the next part' : 'Opens HUMA'}
+        accessibilityHint={section ? 'Shows the next part' : 'Starts the questions'}
         accessibilityLiveRegion="polite"
         accessibilityActions={[{ name: 'activate' }]}
         onAccessibilityAction={advance}

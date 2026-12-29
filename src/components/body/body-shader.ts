@@ -19,6 +19,9 @@ uniform float nutri;
 uniform float hydra;
 uniform float bio;
 uniform float rest;
+uniform float girth;     // 0 as drawn, 1 much heavier, below 0 slimmer
+uniform float tall;      // 1 as drawn, less is shorter; the feet stay put
+uniform float2 scan;     // screen height of the light passing over the body, and its strength
 
 float hash(float2 p) {
   p = fract(p * float2(0.1031, 0.1137));
@@ -39,8 +42,39 @@ float blob(float2 p, float2 at, float2 size) {
   return exp(-dot(q, q));
 }
 
+// How much each height of the body widens: most at the belly, little at the head and calves.
+float softness(float y) {
+  float belly = (y - 510.0) / 150.0;
+  float trunk = smoothstep(200.0, 330.0, y) * (1.0 - smoothstep(700.0, 1000.0, y));
+  return 0.12 + 0.20 * trunk + 0.56 * exp(-belly * belly);
+}
+
+// Half the width of the trunk or legs at each height, in artwork pixels.
+float halfWidth(float y) {
+  float w = mix(52.0, 125.0, smoothstep(190.0, 290.0, y));
+  w = mix(w, 90.0, smoothstep(320.0, 440.0, y));
+  w = mix(w, 124.0, smoothstep(470.0, 640.0, y));
+  return mix(w, 70.0, smoothstep(760.0, 1050.0, y));
+}
+
+// Finds which part of the artwork lands on p once the body is reshaped. The trunk widens and
+// carries the arms outward with it, so they never merge.
+float2 unshape(float2 p) {
+  p = float2(542.0, 1332.0) + (p - float2(542.0, 1332.0)) / tall;
+  float side = sign(p.x - 542.0);
+  float away = abs(p.x - 542.0);
+  float w = halfWidth(p.y);
+  float push = girth * softness(p.y) * w;
+  float from = away;
+  for (int i = 0; i < 6; i++) {
+    float u = from / w;
+    from = max(away - push * u / sqrt(sqrt(1.0 + u * u * u * u)), 0.0);
+  }
+  return float2(542.0 + side * from, p.y);
+}
+
 half4 main(float2 screen) {
-  float2 p = (screen - origin) / scale;
+  float2 p = unshape((screen - origin) / scale);
   half3 base = art.eval(p).rgb;
   half3 region = regions.eval(p).rgb;
   float body = region.r;
@@ -81,6 +115,9 @@ half4 main(float2 screen) {
   float bioLit = bio * clamp(fine * 0.95 + halo * 0.28 + line * inside * 0.45, 0.0, 1.0);
   // The hands are too small to trace cleanly.
   bioLit *= 1.0 - 0.8 * smoothstep(205.0, 235.0, abs(p.x - 542.0));
+  // A passing scan lights the outline and leaves the whole body glowing at its height.
+  float sweep = (screen.y - scan.x) / 26.0;
+  bioLit = clamp(bioLit + scan.y * exp(-sweep * sweep) * (0.55 * body + fine), 0.0, 1.0);
   half3 bioTint = half3(0.52, 0.38, 0.95);
 
   // REST: one slow breath in the chest.

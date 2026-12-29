@@ -77,6 +77,9 @@ export function BodyScene({ time, weave, position, onReady }: BodySceneProps) {
       hydra: sectionLight(2, at),
       bio: sectionLight(3, at),
       rest: sectionLight(4, at),
+      girth: 0,
+      tall: 1,
+      scan: vec(0, 0),
     };
   });
   const figure = [{ translateX: originX }, { translateY: originY }, { scale }];

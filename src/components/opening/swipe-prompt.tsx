@@ -6,16 +6,22 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 
 const INK = '#2B2A35';
 
-type Props = { label: string; onPress: () => void };
+type Props = {
+  label: string;
+  onPress: () => void;
+  /** A button to the next step rather than a swipe: the arrow turns to point right. */
+  next?: boolean;
+};
 
 /** Thin text under an arrow drifting upward. Tapping it works as well as swiping. */
-export function SwipePrompt({ label, onPress }: Props) {
+export function SwipePrompt({ label, onPress, next = false }: Props) {
   return (
     <Animated.View entering={FadeIn.duration(600)}>
       <Pressable
@@ -23,16 +29,17 @@ export function SwipePrompt({ label, onPress }: Props) {
         accessibilityLabel={label}
         onPress={onPress}
         style={styles.prompt}>
-        <SwipeArrow />
+        <SwipeArrow next={next} />
         <Text style={styles.label}>{label}</Text>
       </Pressable>
     </Animated.View>
   );
 }
 
-export function SwipeArrow() {
+export function SwipeArrow({ next = false }: { next?: boolean }) {
   const still = useReducedMotion();
   const drift = useSharedValue(0);
+  const turn = useSharedValue(still && next ? 1 : 0);
 
   useEffect(() => {
     if (still) return;
@@ -41,9 +48,17 @@ export function SwipeArrow() {
     );
   }, [drift, still]);
 
+  useEffect(() => {
+    // It arrives pointing up, like the swipes before it, then turns.
+    if (next && !still) {
+      turn.set(withDelay(700, withTiming(1, { duration: 600, easing: Easing.inOut(Easing.cubic) })));
+    }
+  }, [next, still, turn]);
+
   const arrowStyle = useAnimatedStyle(() => ({
     opacity: 1 - 0.45 * drift.get(),
-    transform: [{ translateY: -9 * drift.get() }],
+    // Drifting happens after the turn, so it always moves the way it points.
+    transform: [{ rotate: `${90 * turn.get()}deg` }, { translateY: -9 * drift.get() }],
   }));
 
   return (

@@ -42,7 +42,7 @@ type Props = {
   onClearing: () => void;
   /** The light has cleared and the next screen is showing. */
   onDone: () => void;
-  /** Go straight to the app, past the rest of the onboarding. */
+  /** Go past the rest of the story. */
   onSkip: () => void;
 };
 
